@@ -1,180 +1,141 @@
-\# NCERT Biology TF-IDF Retriever
+# NCERT Biology TF-IDF Retriever
 
+A Python-based information retrieval system for searching NCERT Biology textbook passages using **TF-IDF (Term Frequency–Inverse Document Frequency)** and **cosine similarity**.
 
+This implementation supports the RAGUnderPressure retrieval benchmark, including Task 04 passage extraction and Task 05 evaluation.
 
-A Python-based information retrieval system that searches NCERT Biology passages using \*\*TF-IDF (Term Frequency–Inverse Document Frequency)\*\* and \*\*cosine similarity\*\*.
+## Features
 
+- Loads passages and questions from JSONL files.
+- Builds a TF-IDF vector space using passage text only.
+- Transforms each question using the fitted vectorizer.
+- Ranks passages using cosine similarity.
+- Supports configurable Top-K retrieval.
+- Excludes zero-similarity passages.
+- Uses passage ID as a deterministic tie-breaker.
+- Returns an empty passage list when no matches are found.
+- Displays similarity scores, document IDs, source page IDs and text previews.
+- Saves ranked passage IDs in JSONL format.
 
+## Technologies
 
-\## Features
+- Python 3.12
+- scikit-learn 1.10.0
 
-
-
-\- Loads passages and questions from JSONL files.
-
-\- Builds a TF-IDF vector space using passage text.
-
-\- Converts each question into the same vector space.
-
-\- Ranks passages using cosine similarity.
-
-\- Returns the Top K relevant passages.
-
-\- Uses passage ID as a deterministic tie-breaker.
-
-\- Excludes zero-similarity passages.
-
-\- Displays passage ID, similarity score, document ID, source page IDs and a text preview.
-
-
-
-\## Technologies
-
-
-
-\- Python 3.12
-
-\- scikit-learn
-
-\- NumPy
-
-\- SciPy
-
-
-
-\## Project Structure
-
-
+## Project Structure
 
 ```text
-
 NCERT-TFIDF-Retriever/
-
 ├── data/
-
 ├── generated/
-
 ├── retrieve.py
-
 ├── README.md
-
 ├── requirements.txt
-
 └── .gitignore
-
 ```
 
+## Installation
 
-
-\## Installation
-
-
+Create a virtual environment:
 
 ```bash
-
 python -m venv .venv
-
 ```
 
-
-
-Activate the environment on Windows:
-
-
+Activate it on Windows:
 
 ```cmd
-
-.venv\\Scripts\\activate
-
+.venv\Scripts\activate
 ```
-
-
 
 Install dependencies:
 
-
-
 ```bash
-
 pip install -r requirements.txt
-
 ```
 
+## Input Format
 
+### Passages
 
-\## Input Format
+Each JSONL record contains:
 
+- `passage_id`
+- `document_id`
+- `text`
+- `source_page_ids`
 
+### Questions
 
-Passages use JSONL records containing:
+Each JSONL record contains:
 
+- `question_id`
+- `question`
 
+The passage collection and benchmark question files are generated or supplied by the RAGUnderPressure repository. They are not duplicated in this repository.
 
-\- `passage\_id`
+## Retrieval Method
 
-\- `document\_id`
+1. Load the passage collection and question records.
+2. Fit `TfidfVectorizer` using passage text only.
+3. Transform each question using the same fitted vectorizer.
+4. Calculate cosine similarity between the question and passage vectors.
+5. Retain passages with positive similarity scores.
+6. Sort by descending similarity, using passage ID to break ties.
+7. Return up to K passage IDs for each question.
 
-\- `text`
+The retriever does not use qrels, benchmark metadata, hardcoded answers, embeddings or external language models during ranking.
 
-\- `source\_page\_ids`
+## Run Retrieval
 
+Example using the Task 05 NCERT benchmark:
 
-
-Questions use JSONL records containing:
-
-
-
-\- `question\_id`
-
-\- `question`
-
-
-
-Place the passage file at `data/task04-passages.jsonl` and your question file at `data/ncert-queries.jsonl`.
-
-
-
-\## Run the Retriever
-
-
-
-```bash
-
-python retrieve.py --passages data/task04-passages.jsonl --questions data/ncert-queries.jsonl --output generated/ncert-results.jsonl --k 5
-
+```cmd
+python retrieve.py --passages C:\Users\Keerthi\RAGUnderPressure\generated\task04-passages.jsonl --questions C:\Users\Keerthi\RAGUnderPressure\benchmarks\text\v1\questions.jsonl --output C:\Users\Keerthi\RAGUnderPressure\generated\task05-results.jsonl --k 10
 ```
 
+The command processes all benchmark questions and saves ranked passage IDs in JSONL format.
 
+Replace the input paths with your own dataset paths when running elsewhere.
 
-The program prints ranked results with similarity scores and saves the ranked passage IDs in JSONL format.
+## Validation
 
+From the RAGUnderPressure repository, validate the retrieval results:
 
+```cmd
+python scripts/validate_retrieval.py --passages generated/task04-passages.jsonl --results generated/task05-results.jsonl
+```
 
-\## Validation
+## Evaluation
 
+Evaluate retrieval quality against the benchmark relevance judgments:
 
+```cmd
+python scripts/evaluate_retrieval.py --questions benchmarks/text/v1/questions.jsonl --qrels benchmarks/text/v1/qrels.jsonl --passages generated/task04-passages.jsonl --results generated/task05-results.jsonl --benchmark-version text-v1 --json-output generated/task05-report.json
+```
 
-The NCERT passage collection and result file can be checked using the official RAGUnderPressure Task 04 validator.
+The evaluation reports Page Recall@1, Page Recall@3, Page Recall@5 and Page Recall@10.
 
+Qrels are used only for evaluation, never during retrieval ranking.
 
+## Task 05 Results
 
-\## Retrieval Method
+Evaluation on the NCERT Biology text-v1 benchmark:
 
+| Metric | Page Recall |
+|---|---:|
+| Recall@1 | 0.5883 |
+| Recall@3 | 0.7700 |
+| Recall@5 | 0.8617 |
+| Recall@10 | 0.9383 |
 
+- Answerable questions evaluated: 50
+- Unanswerable questions excluded: 10
+- Missing retrieval results: 0
+- Total questions processed: 60
 
-TF-IDF gives importance to terms based on their frequency in a passage collection. Cosine similarity measures the similarity between a question vector and passage vectors.
+## Dataset
 
+The NCERT Biology passage collection is generated locally using the official RAGUnderPressure extraction script.
 
-
-Passages with positive similarity scores are ranked in descending order. Equal scores are resolved using passage IDs.
-
-
-
-\## Dataset
-
-
-
-The NCERT Biology passage collection is generated locally using the official RAGUnderPressure Task 04 extraction script. Original PDFs, extracted datasets and generated result files are not included in this repository.
-
-
-
+Original textbook PDFs, extracted passage datasets, benchmark files and generated evaluation reports are not included in this repository.
