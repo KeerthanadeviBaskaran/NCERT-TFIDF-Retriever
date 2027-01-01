@@ -20,3 +20,18 @@ generated/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Test cache
+.pytest_cache/
+.coverage
+
+# Model weights and checkpoints
+*.safetensors
+*.pt
+*.pth
+*.onnx
+
+# Embeddings and vector indexes
+embeddings/
+vector_index/
+vector_indexes/
